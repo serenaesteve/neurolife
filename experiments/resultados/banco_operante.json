@@ -1,0 +1,237 @@
+{
+ "replicas": 8,
+ "ensayos": 300,
+ "bloques": 5,
+ "resumen": {
+  "con_aprendizaje": [
+   0.5017,
+   0.5338,
+   0.5483,
+   0.5658,
+   0.5817
+  ],
+  "sin_aprendizaje": [
+   0.4879,
+   0.4858,
+   0.4963,
+   0.4962,
+   0.4983
+  ],
+  "diferencia_media": [
+   0.0138,
+   0.0479,
+   0.0521,
+   0.0696,
+   0.0833
+  ],
+  "diferencia_error": [
+   0.0104,
+   0.0181,
+   0.013,
+   0.0209,
+   0.0186
+  ],
+  "replicas_a_favor": [
+   6,
+   7,
+   7,
+   7,
+   8
+  ]
+ },
+ "detalle": [
+  {
+   "semilla": 1,
+   "aprendizaje": true,
+   "bloques": [
+    0.51,
+    0.59,
+    0.6,
+    0.6767,
+    0.57
+   ],
+   "cambio_sinaptico": 2416.251
+  },
+  {
+   "semilla": 1,
+   "aprendizaje": false,
+   "bloques": [
+    0.4833,
+    0.4967,
+    0.5267,
+    0.5433,
+    0.4867
+   ],
+   "cambio_sinaptico": 0.0
+  },
+  {
+   "semilla": 2,
+   "aprendizaje": true,
+   "bloques": [
+    0.51,
+    0.4633,
+    0.5133,
+    0.4967,
+    0.55
+   ],
+   "cambio_sinaptico": 1595.028
+  },
+  {
+   "semilla": 2,
+   "aprendizaje": false,
+   "bloques": [
+    0.5467,
+    0.4533,
+    0.48,
+    0.47,
+    0.54
+   ],
+   "cambio_sinaptico": 0.0
+  },
+  {
+   "semilla": 3,
+   "aprendizaje": true,
+   "bloques": [
+    0.5033,
+    0.59,
+    0.63,
+    0.58,
+    0.6167
+   ],
+   "cambio_sinaptico": 2603.194
+  },
+  {
+   "semilla": 3,
+   "aprendizaje": false,
+   "bloques": [
+    0.49,
+    0.57,
+    0.5467,
+    0.5633,
+    0.5133
+   ],
+   "cambio_sinaptico": 0.0
+  },
+  {
+   "semilla": 4,
+   "aprendizaje": true,
+   "bloques": [
+    0.4167,
+    0.3767,
+    0.3733,
+    0.3833,
+    0.4433
+   ],
+   "cambio_sinaptico": 1524.812
+  },
+  {
+   "semilla": 4,
+   "aprendizaje": false,
+   "bloques": [
+    0.4367,
+    0.37,
+    0.38,
+    0.3933,
+    0.43
+   ],
+   "cambio_sinaptico": 0.0
+  },
+  {
+   "semilla": 5,
+   "aprendizaje": true,
+   "bloques": [
+    0.5433,
+    0.5633,
+    0.5533,
+    0.5933,
+    0.5733
+   ],
+   "cambio_sinaptico": 2253.499
+  },
+  {
+   "semilla": 5,
+   "aprendizaje": false,
+   "bloques": [
+    0.5033,
+    0.5333,
+    0.5233,
+    0.5067,
+    0.4733
+   ],
+   "cambio_sinaptico": 0.0
+  },
+  {
+   "semilla": 6,
+   "aprendizaje": true,
+   "bloques": [
+    0.5,
+    0.5867,
+    0.53,
+    0.5533,
+    0.5967
+   ],
+   "cambio_sinaptico": 3557.03
+  },
+  {
+   "semilla": 6,
+   "aprendizaje": false,
+   "bloques": [
+    0.4933,
+    0.4667,
+    0.4567,
+    0.4467,
+    0.4933
+   ],
+   "cambio_sinaptico": 0.0
+  },
+  {
+   "semilla": 7,
+   "aprendizaje": true,
+   "bloques": [
+    0.4567,
+    0.5167,
+    0.5233,
+    0.5867,
+    0.59
+   ],
+   "cambio_sinaptico": 1065.298
+  },
+  {
+   "semilla": 7,
+   "aprendizaje": false,
+   "bloques": [
+    0.4233,
+    0.5233,
+    0.4967,
+    0.5433,
+    0.51
+   ],
+   "cambio_sinaptico": 0.0
+  },
+  {
+   "semilla": 8,
+   "aprendizaje": true,
+   "bloques": [
+    0.5733,
+    0.5833,
+    0.6633,
+    0.6567,
+    0.7133
+   ],
+   "cambio_sinaptico": 3425.663
+  },
+  {
+   "semilla": 8,
+   "aprendizaje": false,
+   "bloques": [
+    0.5267,
+    0.4733,
+    0.56,
+    0.5033,
+    0.54
+   ],
+   "cambio_sinaptico": 0.0
+  }
+ ],
+ "segundos": 27.5
+}

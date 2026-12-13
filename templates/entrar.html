@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entrar · NeuroLife</title>
+<link rel="icon" href="{{ url_for('static', filename='images/neurona.svg') }}" type="image/svg+xml">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/neurolife.css') }}">
+<script>
+  (function () { try { var t = localStorage.getItem("neurolife.tema"); if (t) document.documentElement.dataset.tema = t; } catch (e) {} })();
+</script>
+<style>
+  body.acceso { display: grid; place-items: center; grid-template: none; overflow: auto; padding: 24px; }
+  .acceso-tarjeta { grid-area: auto; overflow: visible; position: relative;
+    width: min(400px, 100%); padding: 34px 30px 26px; border-radius: 34px; background: var(--cristal-fuerte);
+    border: 1px solid var(--cristal-borde); box-shadow: var(--sombra-gota); backdrop-filter: var(--desenfoque);
+    -webkit-backdrop-filter: var(--desenfoque); display: flex; flex-direction: column; gap: 16px;
+  }
+  .acceso-tarjeta .marca { justify-content: center; padding: 0; }
+  .acceso-tarjeta .marca-logo { width: 54px; height: 54px; }
+  .acceso-tarjeta .marca-texto { font-size: 26px; }
+  .acceso-lema { margin: -8px 0 4px; text-align: center; color: var(--tinta-3); font-size: 13px; }
+  .acceso-tarjeta .pildoras { align-self: center; }
+  .acceso-tarjeta form { display: flex; flex-direction: column; gap: 12px; }
+  .acceso-tarjeta .texto input { width: 100%; }
+  .acceso-tarjeta .boton { justify-content: center; margin-top: 6px; padding: 12px 18px; }
+  .acceso-error { min-height: 20px; margin: 0; font-size: 13px; color: var(--peligro); text-align: center; }
+</style>
+</head>
+<body class="acceso">
+<div class="cielo" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+
+<main class="acceso-tarjeta">
+  <div class="marca" aria-label="NeuroLife">
+    <svg class="marca-logo" viewBox="0 0 48 48" aria-hidden="true">
+      <defs>
+        <radialGradient id="g-soma" cx="36%" cy="32%" r="72%"><stop offset="0" stop-color="#fff"/><stop offset=".38" stop-color="#ddd1ff"/><stop offset="1" stop-color="#8f74e0"/></radialGradient>
+        <linearGradient id="g-hoja" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d4f5e8"/><stop offset="1" stop-color="#3fb59a"/></linearGradient>
+      </defs>
+      <g class="logo-ramas"><path d="M12.5 36.5 7 42M9.5 39.5 4.5 39M12 30.5 4.5 29M8 29.7 4 25.5M17 40.5 16 46M16.6 43.2 20 46.5"/><path d="M26 25c4-4 6-8.5 6-14"/></g>
+      <circle cx="18.5" cy="31" r="10" fill="url(#g-soma)"/>
+      <ellipse cx="15.5" cy="27" rx="3.6" ry="2.2" fill="#fff" opacity=".85" transform="rotate(-30 15.5 27)"/>
+      <path d="M32 11C25.5 11.5 21.5 7.5 21.5 2.5 27.5 2.5 31.5 6 32 11Z" fill="url(#g-hoja)"/>
+      <path d="M32 11c5.5.4 10-3 11-8.5-6-.6-10.5 2.6-11 8.5Z" fill="url(#g-hoja)"/>
+      <circle class="logo-impulso" cx="29.3" cy="20.4" r="2.1"/>
+    </svg>
+    <span class="marca-texto">Neuro<b>Life</b></span>
+  </div>
+  <p class="acceso-lema">Un invernadero de criaturas con neuronas de impulsos</p>
+
+  <div class="pildoras" role="tablist">
+    <button type="button" role="tab" id="modo-entrar" aria-pressed="true">Entrar</button>
+    <button type="button" role="tab" id="modo-registro" aria-pressed="false">Crear cuenta</button>
+  </div>
+
+  <form id="acceso" novalidate>
+    <label class="texto">Nombre
+      <input name="nombre" autocomplete="username" required minlength="3" maxlength="40" pattern="[A-Za-z0-9._]+" autofocus>
+    </label>
+    <label class="texto">Contraseña
+      <input name="clave" type="password" autocomplete="current-password" required minlength="8">
+    </label>
+    <p class="acceso-error" id="error" role="alert"></p>
+    <button class="boton" type="submit" id="enviar">Entrar</button>
+  </form>
+</main>
+
+<script>
+  const form = document.getElementById("acceso");
+  const error = document.getElementById("error");
+  const enviar = document.getElementById("enviar");
+  const clave = form.elements.clave;
+  let modo = "entrar";
+
+  function cambiar(nuevo) {
+    modo = nuevo;
+    document.getElementById("modo-entrar").setAttribute("aria-pressed", modo === "entrar");
+    document.getElementById("modo-registro").setAttribute("aria-pressed", modo === "registro");
+    enviar.textContent = modo === "entrar" ? "Entrar" : "Crear cuenta";
+    clave.autocomplete = modo === "entrar" ? "current-password" : "new-password";
+    error.textContent = "";
+  }
+  document.getElementById("modo-entrar").onclick = () => cambiar("entrar");
+  document.getElementById("modo-registro").onclick = () => cambiar("registro");
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const nombre = form.elements.nombre.value.trim();
+    if (nombre.length < 3) { error.textContent = "El nombre necesita al menos 3 caracteres."; return; }
+    if (clave.value.length < 8) { error.textContent = "La contraseña necesita al menos 8 caracteres."; return; }
+    enviar.disabled = true;
+    error.textContent = "";
+    try {
+      const r = await fetch(`/api/${modo}`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nombre, clave: clave.value }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || d.ok === false) throw new Error(d.error || "No se ha podido entrar.");
+      location.href = "/";
+    } catch (err) {
+      const t = err.message || "No se ha podido entrar.";
+      error.textContent = t.charAt(0).toUpperCase() + t.slice(1);
+    } finally {
+      enviar.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>

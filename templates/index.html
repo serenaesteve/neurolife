@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NeuroLife · invernadero neuronal</title>
+<meta name="description" content="Simulador de vida artificial con cerebros de neuronas de impulsos que aprenden con STDP y dopamina.">
+<link rel="icon" href="{{ url_for('static', filename='images/neurona.svg') }}" type="image/svg+xml">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/neurolife.css') }}">
+<script>
+  // Tema antes de pintar: lo elegido a mano o el del sistema
+  (function () { try { var t = localStorage.getItem("neurolife.tema"); if (t) document.documentElement.dataset.tema = t; } catch (e) {} })();
+</script>
+<script type="importmap">
+  { "imports": { "three": "{{ url_for('static', filename='vendor/three.module.min.js') }}",
+                 "three/addons/OrbitControls.js": "{{ url_for('static', filename='vendor/OrbitControls.js') }}" } }
+</script>
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}" defer></script>
+<script src="{{ url_for('static', filename='vendor/socket.io.min.js') }}" defer></script>
+<script type="module" src="{{ url_for('static', filename='js/app.js') }}"></script>
+</head>
+<body data-vista="mundo">
+
+<!-- ── Iconos propios (trazo redondeado) ─────────────────────────────────────────────── -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-panel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="9" cy="10" r="1.6"/><circle cx="14.5" cy="9" r="1.1"/><circle cx="13.5" cy="14.5" r="2"/><circle cx="8.5" cy="15" r=".9"/></symbol>
+    <symbol id="i-mundo" viewBox="0 0 24 24"><path d="M3.5 17.5c2.5-3 4.5-4.5 6.5-4.5s3 1.5 5 1.5 3-1 5.5-3"/><path d="M8 13c0-3 1.8-6 4-8 2.2 2 4 5 4 8"/><path d="M12 5v14"/><path d="M3.5 20.5h17"/></symbol>
+    <symbol id="i-cerebro" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.6"/><path d="M12 9.4V3.5M9.8 13.3 4.6 16.5M14.2 13.3l5.2 3.2M9.7 10.7 5 8M14.3 10.7 19 8"/><circle cx="12" cy="3.5" r="1.2"/><circle cx="4.5" cy="16.6" r="1.2"/><circle cx="19.5" cy="16.6" r="1.2"/><circle cx="4.8" cy="7.9" r="1"/><circle cx="19.2" cy="7.9" r="1"/></symbol>
+    <symbol id="i-lab" viewBox="0 0 24 24"><path d="M9.5 3.5h5M10.5 3.5v5.2L5 18a2 2 0 0 0 1.7 3h10.6A2 2 0 0 0 19 18l-5.5-9.3V3.5"/><path d="M7.5 15h9"/><circle cx="11" cy="18" r=".8"/><circle cx="14" cy="17.2" r=".6"/></symbol>
+    <symbol id="i-especie" viewBox="0 0 24 24"><path d="M12 3.5c4 0 7 3.6 7 8.6 0 4.6-3.1 8.4-7 8.4s-7-3.8-7-8.4c0-5 3-8.6 7-8.6Z"/><circle cx="9.6" cy="11" r="1"/><circle cx="14.4" cy="11" r="1"/><path d="M10 15c1.2.9 2.8.9 4 0"/><path d="M8 4.8 6.5 2.5M16 4.8l1.5-2.3"/></symbol>
+    <symbol id="i-arbol" viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="6" cy="19.5" r="1.6"/><circle cx="12" cy="19.5" r="1.6"/><circle cx="18" cy="19.5" r="1.6"/><path d="M12 6.5v2.5M12 9H6v1M12 9h6v1M6 14v4M18 14v4M18 16h-6v2"/></symbol>
+    <symbol id="i-stats" viewBox="0 0 24 24"><path d="M4 19.5h16"/><path d="M4 15.5c2.5 0 3-6 5.5-6s2.5 4 5 4 3.5-8 5.5-8"/><circle cx="9.5" cy="9.5" r="1"/><circle cx="14.5" cy="13.5" r="1"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.8v12.4a1 1 0 0 0 1.5.9l10-6.2a1 1 0 0 0 0-1.8l-10-6.2A1 1 0 0 0 8 5.8Z"/></symbol>
+    <symbol id="i-pausa" viewBox="0 0 24 24"><rect x="6.5" y="5" width="3.6" height="14" rx="1.6"/><rect x="13.9" y="5" width="3.6" height="14" rx="1.6"/></symbol>
+    <symbol id="i-paso" viewBox="0 0 24 24"><path d="M6 6v12l8-6-8-6Z"/><path d="M17.5 6v12"/></symbol>
+    <symbol id="i-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+    <symbol id="i-luna" viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z"/></symbol>
+    <symbol id="i-gota" viewBox="0 0 24 24"><path d="M12 3c3.5 4.2 6 7.6 6 11a6 6 0 0 1-12 0c0-3.4 2.5-6.8 6-11Z"/></symbol>
+    <symbol id="i-hoja" viewBox="0 0 24 24"><path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14Z"/><path d="M5 19 13 11"/></symbol>
+    <symbol id="i-termo" viewBox="0 0 24 24"><path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0Z"/><path d="M12 9v7"/></symbol>
+    <symbol id="i-corazon" viewBox="0 0 24 24"><path d="M12 19.5s-7.5-4.4-7.5-10A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 7.5 2.5c0 5.6-7.5 10-7.5 10Z"/></symbol>
+    <symbol id="i-cruz" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-ojo" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-seguir" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5"/></symbol>
+    <symbol id="i-chispa" viewBox="0 0 24 24"><path d="M13 2.5 5.5 13.5H12l-1 8 7.5-11H12l1-8Z"/></symbol>
+    <symbol id="i-guardar" viewBox="0 0 24 24"><path d="M5 4.5h11l3.5 3.5v11a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 19V6A1.5 1.5 0 0 1 6 4.5Z"/><path d="M8 4.5v5h7v-5M8 20.5v-6h8v6"/></symbol>
+    <symbol id="i-bajar" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5"/><path d="M5 19.5h14"/></symbol>
+    <symbol id="i-recargar" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/></symbol>
+    <symbol id="i-capas" viewBox="0 0 24 24"><path d="m12 4 8.5 4.5L12 13 3.5 8.5 12 4Z"/><path d="m3.5 12.5 8.5 4.5 8.5-4.5"/><path d="m3.5 16.5 8.5 4.5 8.5-4.5"/></symbol>
+    <symbol id="i-lluvia" viewBox="0 0 24 24"><path d="M7 14.5a4 4 0 0 1-.4-8 5.5 5.5 0 0 1 10.6 1.4A3.3 3.3 0 0 1 17 14.5H7Z"/><path d="M8.5 17.5 7.5 20M12.5 17.5l-1 2.5M16.5 17.5l-1 2.5"/></symbol>
+    <symbol id="i-calavera" viewBox="0 0 24 24"><path d="M12 3.5a7 7 0 0 0-7 7c0 2.4 1.1 4 2.5 5v3h9v-3c1.4-1 2.5-2.6 2.5-5a7 7 0 0 0-7-7Z"/><circle cx="9.3" cy="11" r="1.4"/><circle cx="14.7" cy="11" r="1.4"/><path d="M10.5 18.5V16M13.5 18.5V16"/></symbol>
+    <symbol id="i-cria" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="6.5"/><circle cx="10" cy="12.5" r=".9"/><circle cx="14" cy="12.5" r=".9"/><path d="M12 7c0-2 1-3 2.5-3.5"/></symbol>
+    <symbol id="i-roca" viewBox="0 0 24 24"><path d="M4 18.5 6.5 10l5-4 5 2.5 3.5 10H4Z"/><path d="M11.5 6 10 12l6.5-3.5"/></symbol>
+    <symbol id="i-lupa" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></symbol>
+    <symbol id="i-papelera" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5"/></symbol>
+    <symbol id="i-comparar" viewBox="0 0 24 24"><path d="M7 4.5v15M17 4.5v15"/><path d="M3.5 9h7M13.5 15h7"/></symbol>
+    <symbol id="i-dopamina" viewBox="0 0 24 24"><path d="M12 3.5 14 9l5.5.5-4.2 3.6 1.3 5.6L12 15.8l-4.6 2.9 1.3-5.6L4.5 9.5 10 9l2-5.5Z"/></symbol>
+    <symbol id="i-depredador" viewBox="0 0 24 24"><path d="M4 12c2-4.5 5-6.5 8-6.5s6 2 8 6.5c-2 4.5-5 6.5-8 6.5s-6-2-8-6.5Z"/><path d="M12 8.5c-1 1-1.5 2.2-1.5 3.5s.5 2.5 1.5 3.5c1-1 1.5-2.2 1.5-3.5S13 9.5 12 8.5Z"/></symbol>
+    <symbol id="i-mano" viewBox="0 0 24 24"><path d="M8 11V5.5a1.5 1.5 0 0 1 3 0V10m0-3.5a1.5 1.5 0 0 1 3 0V10m0-2a1.5 1.5 0 0 1 3 0v6a6 6 0 0 1-6 6h-.6a6 6 0 0 1-4.6-2.2L4 14.5a1.6 1.6 0 0 1 2.5-2L8 14"/></symbol>
+    <symbol id="i-bd" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="2.5"/><path d="M5 6v12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></symbol>
+  </defs>
+</svg>
+
+<div class="cielo" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+
+<!-- ── Menú lateral: un tubo de cristal con una gota que marca la sección ─────────────── -->
+<nav class="tubo" aria-label="Secciones">
+  <a class="marca" href="#mundo" aria-label="NeuroLife, inicio">
+    <svg class="marca-logo" viewBox="0 0 48 48" aria-hidden="true">
+      <defs>
+        <radialGradient id="g-soma" cx="36%" cy="32%" r="72%"><stop offset="0" stop-color="#fff"/><stop offset=".38" stop-color="#ddd1ff"/><stop offset="1" stop-color="#8f74e0"/></radialGradient>
+        <linearGradient id="g-hoja" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d4f5e8"/><stop offset="1" stop-color="#3fb59a"/></linearGradient>
+      </defs>
+      <g class="logo-ramas"><path d="M12.5 36.5 7 42M9.5 39.5 4.5 39M12 30.5 4.5 29M8 29.7 4 25.5M17 40.5 16 46M16.6 43.2 20 46.5"/><path d="M26 25c4-4 6-8.5 6-14"/></g>
+      <circle cx="18.5" cy="31" r="10" fill="url(#g-soma)"/>
+      <ellipse cx="15.5" cy="27" rx="3.6" ry="2.2" fill="#fff" opacity=".85" transform="rotate(-30 15.5 27)"/>
+      <path d="M32 11C25.5 11.5 21.5 7.5 21.5 2.5 27.5 2.5 31.5 6 32 11Z" fill="url(#g-hoja)"/>
+      <path d="M32 11c5.5.4 10-3 11-8.5-6-.6-10.5 2.6-11 8.5Z" fill="url(#g-hoja)"/>
+      <circle class="logo-impulso" cx="29.3" cy="20.4" r="2.1"/>
+    </svg>
+    <span class="marca-texto">Neuro<b>Life</b></span>
+  </a>
+  <div class="tubo-lista" role="list">
+    <span class="tubo-gota" aria-hidden="true"></span>
+    <a role="listitem" href="#mundo" data-vista="mundo"><svg><use href="#i-mundo"/></svg><span>Mundo</span></a>
+    <a role="listitem" href="#panel" data-vista="panel"><svg><use href="#i-panel"/></svg><span>Panel</span></a>
+    <a role="listitem" href="#cerebro" data-vista="cerebro"><svg><use href="#i-cerebro"/></svg><span>Cerebro</span></a>
+    <a role="listitem" href="#laboratorio" data-vista="laboratorio"><svg><use href="#i-lab"/></svg><span>Laboratorio</span></a>
+    <a role="listitem" href="#especies" data-vista="especies"><svg><use href="#i-especie"/></svg><span>Especies</span></a>
+    <a role="listitem" href="#genealogia" data-vista="genealogia"><svg><use href="#i-arbol"/></svg><span>Genealogía</span></a>
+  </div>
+  <div class="tubo-pie">
+    <button class="boton-icono" id="tema" type="button" aria-label="Cambiar entre modo claro y oscuro"><svg class="solo-claro"><use href="#i-luna"/></svg><svg class="solo-oscuro"><use href="#i-sol"/></svg></button>
+    {% if requiere_cuenta %}<button class="boton-icono" id="salir" type="button" aria-label="Cerrar sesión" title="Cerrar sesión"><svg><use href="#i-cruz"/></svg></button>{% endif %}
+  </div>
+</nav>
+
+<!-- ── Barra superior: la placa del reloj del mundo y los mandos del tiempo ───────────── -->
+<header class="barra">
+  <button class="boton-icono menu-movil" id="menu-movil" type="button" aria-label="Abrir el menú"><svg><use href="#i-menu"/></svg></button>
+  <div class="barra-titulo">
+    <h1 id="titulo-vista">Mundo</h1>
+    <p id="subtitulo-vista"></p>
+  </div>
+  <div class="reloj" id="reloj" title="Hora del mundo">
+    <svg viewBox="0 0 64 64" aria-hidden="true">
+      <circle class="reloj-placa" cx="32" cy="32" r="29"/>
+      <path class="reloj-noche" d="M3 32 A29 29 0 0 0 61 32 Z"/>
+      <g class="reloj-aguja" id="reloj-aguja"><circle cx="32" cy="9" r="5.5"/></g>
+      <circle class="reloj-centro" cx="32" cy="32" r="3"/>
+    </svg>
+    <div class="reloj-texto"><b id="reloj-dia">Día 0</b><span id="reloj-estacion">primavera</span></div>
+  </div>
+  <div class="clima" id="clima"><svg><use href="#i-termo"/></svg><span id="clima-temp">—</span><svg class="clima-lluvia"><use href="#i-lluvia"/></svg></div>
+  <div class="mandos" role="group" aria-label="Tiempo de la simulación">
+    <button class="boton-gota" id="pausa" type="button" aria-label="Pausar"><svg class="si-pausa"><use href="#i-pausa"/></svg><svg class="si-play"><use href="#i-play"/></svg></button>
+    <button class="boton-icono" id="un-paso" type="button" aria-label="Avanzar un paso" title="Avanzar un paso (en pausa)"><svg><use href="#i-paso"/></svg></button>
+    <div class="velocidades" id="velocidades" role="radiogroup" aria-label="Velocidad">
+      {% for v in velocidades if v == 0 or v >= 1 and v != 2 %}<button type="button" role="radio" data-v="{{ v }}">{{ '×' ~ ('%g' % v) if v else 'máx' }}</button>{% endfor %}
+    </div>
+    <div class="tps" title="Ticks del mundo por segundo de reloj (cada paso son 20 ms de cerebro)"><b id="tps">0</b><span>pasos por segundo</span></div>
+  </div>
+</header>
+
+<main id="vistas">
+
+<!-- ══ Panel (con todas las estadísticas plegadas debajo) ═════════════════════════════ -->
+<section class="vista" id="v-panel" data-titulo="Panel" data-sub="El ecosistema de un vistazo y todas sus series">
+  <div class="fichas" id="fichas"></div>
+  <div class="rejilla-panel">
+    <article class="tarjeta grande">
+      <header><h2>Población por especie</h2><span class="nota">una muestra cada 50 pasos</span></header>
+      <div class="lienzo"><canvas id="g-poblacion"></canvas></div>
+    </article>
+    <article class="tarjeta">
+      <header><h2>Actividad neuronal</h2><span class="nota">impulsos por segundo y dopamina</span></header>
+      <div class="lienzo"><canvas id="g-actividad"></canvas></div>
+    </article>
+    <article class="tarjeta">
+      <header><h2>Recursos y clima</h2></header>
+      <div class="lienzo"><canvas id="g-recursos"></canvas></div>
+    </article>
+    <article class="tarjeta">
+      <header><h2>Lo que aprenden</h2><span class="nota" title="Σ|Δw|: suma del cambio absoluto de los pesos sinápticos en cada muestra">cuánto cambian sus sinapsis</span></header>
+      <div class="lienzo"><canvas id="g-plasticidad"></canvas></div>
+    </article>
+    <article class="tarjeta cuaderno">
+      <header><h2>Cuaderno de campo</h2><span class="nota" id="cuaderno-n"></span></header>
+      <ol class="eventos" id="eventos-panel"></ol>
+    </article>
+  </div>
+
+  <div class="panel-acciones" id="panel-mas">
+    <button class="boton suave" id="ver-todo" type="button" aria-expanded="false" aria-controls="panel-estadisticas"><svg><use href="#i-stats"/></svg><span>Ver todas las gráficas</span></button>
+    <details class="menu-exportar">
+      <summary class="boton suave"><svg><use href="#i-bajar"/></svg>Exportar</summary>
+      <div class="menu" role="menu">
+        <p>Series medidas</p>
+        <a role="menuitem" href="/api/exportar/series.csv" download>Series · CSV</a>
+        <a role="menuitem" href="/api/exportar/series.json" download>Series · JSON</a>
+        <p>Familias</p>
+        <a role="menuitem" href="/api/exportar/genealogia.csv" download>Genealogía · CSV</a>
+        <a role="menuitem" href="/api/exportar/genealogia.json" download>Genealogía · JSON</a>
+        <a role="menuitem" href="/api/exportar/generaciones.csv" download>Generaciones · CSV</a>
+        <p>Cuaderno</p>
+        <a role="menuitem" href="/api/exportar/eventos.json" download>Eventos · JSON</a>
+      </div>
+    </details>
+  </div>
+  <div class="panel-estadisticas" id="panel-estadisticas" hidden>
+    <div class="stats-rejilla" id="stats-rejilla"></div>
+    <article class="tarjeta">
+      <header><h2>Generaciones</h2><span class="nota">desde la base de datos</span></header>
+      <div class="tabla-envoltura"><table class="tabla" id="tabla-generaciones"></table></div>
+    </article>
+    <article class="tarjeta bd-tarjeta" id="bd-tarjeta"></article>
+  </div>
+</section>
+
+<!-- ══ Mundo 3D ═════════════════════════════════════════════════════════════════════════ -->
+<section class="vista vista-plena" id="v-mundo" data-titulo="Mundo" data-sub="Arrastra para girar, rueda para acercar, clic para elegir">
+  <div class="escena" id="escena"><div class="cargando" id="escena-cargando"><span class="gotita"></span>Preparando el terrario…</div></div>
+  <div class="flotante flotante-arriba">
+    <div class="pildoras" role="group" aria-label="Herramienta">
+      <button type="button" class="activa" data-herramienta="mirar"><svg><use href="#i-ojo"/></svg>Mirar</button>
+      <button type="button" data-herramienta="comida"><svg><use href="#i-hoja"/></svg>Comida</button>
+      <button type="button" data-herramienta="obstaculo"><svg><use href="#i-roca"/></svg>Obstáculo</button>
+      <button type="button" data-herramienta="criatura"><svg><use href="#i-cria"/></svg>Criatura</button>
+      <button type="button" data-herramienta="depredador"><svg><use href="#i-depredador"/></svg>Depredador</button>
+      <button type="button" data-herramienta="borrar"><svg><use href="#i-papelera"/></svg>Quitar comida</button>
+    </div>
+    <div class="pildoras" role="group" aria-label="Cámara">
+      <button type="button" id="cam-seguir" disabled><svg><use href="#i-seguir"/></svg>Seguir</button>
+      <button type="button" id="cam-centrar"><svg><use href="#i-recargar"/></svg>Centrar</button>
+      <button type="button" id="cam-nombres" aria-pressed="true"><svg><use href="#i-capas"/></svg>Nombres</button>
+    </div>
+  </div>
+  <div class="ficha-entorno" id="ficha-entorno" hidden></div>
+  <aside class="bienvenida" id="bienvenida" hidden aria-labelledby="bienvenida-titulo">
+    <h2 id="bienvenida-titulo">Así funciona NeuroLife</h2>
+    <ol>
+      <li><b>Esto es un invernadero de criaturas.</b><span>Cada una tiene un cerebro de neuronas de impulsos que aprende mientras vive.</span></li>
+      <li><b>Toca una para ver qué piensa.</b><span>Verás su hambre, su sed y sus neuronas disparando en tiempo real.</span></li>
+      <li><b>En el Laboratorio puedes cambiar sus condiciones.</b><span>Temperatura, comida, mutaciones… y medir qué pasa.</span></li>
+    </ol>
+    <button class="boton" id="bienvenida-cerrar" type="button">Entendido</button>
+  </aside>
+  <div class="leyenda-mundo" id="leyenda-mundo"></div>
+</section>
+
+<!-- ══ Cerebro ══════════════════════════════════════════════════════════════════════════ -->
+<section class="vista" id="v-cerebro" data-titulo="Cerebro" data-sub="Actividad real del motor neuronal, sin animaciones de relleno">
+  <div class="cerebro-cabecera">
+    <label class="selector"><span>Criatura</span><select id="cerebro-criatura"></select></label>
+    <div class="cerebro-datos" id="cerebro-datos"></div>
+    <div class="leyenda" id="cerebro-leyenda"></div>
+  </div>
+  <div class="cerebro-rejilla">
+    <article class="microscopio">
+      <canvas id="cerebro-lienzo"></canvas>
+      <div class="microscopio-pie">
+        <label class="interruptor"><input type="checkbox" id="cerebro-pulsos" checked><span></span>Transmisión</label>
+        <label class="interruptor"><input type="checkbox" id="cerebro-sinapsis" checked><span></span>Sinapsis</label>
+        <label class="rango-mini" title="Solo cambia lo despacio que se dibuja; el mundo sigue a su ritmo">Lentitud del dibujo <input type="range" id="cerebro-lentitud" min="1" max="20" value="6"></label>
+        <div class="velocidades lentas" role="radiogroup" aria-label="Mundo a cámara lenta" title="Ralentiza el mundo entero para seguir los impulsos uno a uno">
+          <span>Mundo</span>{% for v in velocidades if 0 < v <= 1 %}<button type="button" role="radio" data-v="{{ v }}">{{ '×' ~ ('%g' % v)|replace('.', ',') }}</button>{% endfor %}
+        </div>
+        <span class="nota" id="cerebro-reloj"></span>
+      </div>
+    </article>
+    <aside class="tarjeta neurona-panel" id="neurona-panel">
+      <div class="vacio"><svg><use href="#i-cerebro"/></svg><p>Toca una neurona para ver su potencial, su umbral, su frecuencia y sus conexiones.</p></div>
+    </aside>
+    <article class="tarjeta">
+      <header><h2>Potencial de membrana</h2><span class="nota" id="traza-nombre">elige una neurona</span></header>
+      <div class="lienzo bajo"><canvas id="g-potencial"></canvas></div>
+    </article>
+    <article class="tarjeta">
+      <header><h2>Impulsos</h2><span class="nota">últimos 1000 ms, una fila por neurona</span></header>
+      <canvas id="raster" class="raster"></canvas>
+    </article>
+    <article class="tarjeta arriba">
+      <header><h2>Pesos sinápticos</h2><span class="nota">entrantes plásticas de la neurona elegida</span></header>
+      <div class="lienzo bajo"><canvas id="g-pesos"></canvas></div>
+    </article>
+    <article class="tarjeta">
+      <header><h2>Lo aprendido: sentido → acción</h2><span class="nota">peso actual − inicial</span></header>
+      <div class="matriz" id="matriz"></div>
+    </article>
+  </div>
+</section>
+
+<!-- ══ Laboratorio ══════════════════════════════════════════════════════════════════════ -->
+<section class="vista" id="v-laboratorio" data-titulo="Laboratorio" data-sub="Cambia las condiciones, mide y compara">
+  <div class="lab-rejilla">
+    <article class="tarjeta mapa-lab">
+      <header><h2>Mapa del terrario</h2><span class="nota" id="mapa-ayuda">Elige una herramienta y toca el mapa</span></header>
+      <div class="pildoras compactas" id="mapa-herramientas" role="group" aria-label="Herramienta del mapa">
+        <button type="button" data-h="comida" class="activa"><svg><use href="#i-hoja"/></svg>Comida</button>
+        <button type="button" data-h="obstaculo"><svg><use href="#i-roca"/></svg>Obstáculo</button>
+        <button type="button" data-h="criatura"><svg><use href="#i-cria"/></svg>Criatura</button>
+        <button type="button" data-h="depredador"><svg><use href="#i-depredador"/></svg>Depredador</button>
+        <button type="button" data-h="borrar"><svg><use href="#i-papelera"/></svg>Quitar</button>
+      </div>
+      <canvas id="mapa" class="mapa"></canvas>
+    </article>
+
+    <article class="tarjeta banco">
+      <header><h2><svg><use href="#i-cria"/></svg>Población</h2></header>
+      <div class="campo-fila">
+        <label class="selector"><span>Especie</span><select id="lab-especie"></select></label>
+        <label class="numero"><span>Cantidad</span><input type="number" id="lab-cantidad" min="1" max="10" value="2"></label>
+      </div>
+      <div class="botones">
+        <button class="boton" data-lab="anadir_criatura"><svg><use href="#i-mas"/></svg>Añadir criaturas</button>
+        <button class="boton suave" data-lab="depredador"><svg><use href="#i-depredador"/></svg>Introducir depredador</button>
+      </div>
+      <p class="ayuda">Para retirar una criatura concreta, ábrela en el inspector.</p>
+    </article>
+
+    <article class="tarjeta banco">
+      <header><h2><svg><use href="#i-hoja"/></svg>Entorno</h2><button class="origen" type="button" data-origen="entorno" title="Vuelve a poner los mandos de esta tarjeta como al empezar"><svg><use href="#i-recargar"/></svg>Valores de origen</button></header>
+      <label class="deslizador"><span>Temperatura <output id="o-temp">+0 °C</output></span><input type="range" id="lab-temp" min="-15" max="15" step="1" value="0"></label>
+      <label class="deslizador"><span>Regeneración de comida <output id="o-regen">×1.00</output></span><input type="range" id="lab-regen" min="0" max="3" step="0.05" value="1"></label>
+      <label class="deslizador"><span>Probabilidad de lluvia <output id="o-lluvia">×1.00</output></span><input type="range" id="lab-lluvia" min="0" max="3" step="0.05" value="1"></label>
+      <label class="interruptor"><input type="checkbox" id="lab-sequia"><span></span>Sequía provocada</label>
+      <div class="botones">
+        <button class="boton suave" data-lab="anadir_comida"><svg><use href="#i-hoja"/></svg>Comida en el centro</button>
+        <button class="boton suave peligro" data-lab="eliminar_recursos"><svg><use href="#i-papelera"/></svg>Quitar toda la comida</button>
+      </div>
+    </article>
+
+    <article class="tarjeta banco">
+      <header><h2><svg><use href="#i-arbol"/></svg>Evolución</h2><button class="origen" type="button" data-origen="evolucion" title="Vuelve a poner los mandos de esta tarjeta como al empezar"><svg><use href="#i-recargar"/></svg>Valores de origen</button></header>
+      <label class="interruptor"><input type="checkbox" id="lab-evolucion" checked><span></span>Evolución (herencia y mutación)</label>
+      <label class="interruptor"><input type="checkbox" id="lab-reproduccion" checked><span></span>Reproducción</label>
+      <label class="interruptor"><input type="checkbox" id="lab-inmigracion" checked><span></span>Inmigración si la población cae</label>
+      <label class="deslizador"><span>Velocidad de reproducción <output id="o-repro">×1.00</output></span><input type="range" id="lab-repro" min="0.2" max="4" step="0.1" value="1"></label>
+      <label class="deslizador"><span>Tasa de mutación <output id="o-mut">0.080</output></span><input type="range" id="lab-mut" min="0" max="0.4" step="0.005" value="0.08"></label>
+    </article>
+
+    <article class="tarjeta banco">
+      <header><h2><svg><use href="#i-cerebro"/></svg>Cerebros</h2><button class="origen" type="button" data-origen="cerebros" title="Vuelve a poner los mandos de esta tarjeta como al empezar"><svg><use href="#i-recargar"/></svg>Valores de origen</button></header>
+      <label class="interruptor"><input type="checkbox" id="lab-aprendizaje" checked><span></span>Aprendizaje (STDP y dopamina)</label>
+      <label class="deslizador"><span>Tasa de aprendizaje <output id="o-eta">×1.00</output></span><input type="range" id="lab-eta" min="0" max="4" step="0.05" value="1"></label>
+      <label class="deslizador"><span>Ruido de membrana <output id="o-ruido">×1.00</output></span><input type="range" id="lab-ruido" min="0.1" max="3" step="0.05" value="1"></label>
+      <p class="ayuda">Los estímulos directos a neuronas concretas se aplican desde <a href="#cerebro">Cerebro</a>.</p>
+    </article>
+
+    <article class="tarjeta banco ancho">
+      <header><h2><svg><use href="#i-guardar"/></svg>Estados y ecosistemas</h2></header>
+      <div class="campo-fila">
+        <label class="texto"><span>Nombre del estado</span><input type="text" id="estado-nombre" maxlength="120" placeholder="Antes de la sequía"></label>
+        <button class="boton" id="guardar-estado"><svg><use href="#i-guardar"/></svg>Guardar estado</button>
+      </div>
+      <ul class="lista-estados" id="lista-estados"></ul>
+      <details class="desplegable">
+        <summary>Empezar un ecosistema nuevo</summary>
+        <div class="campo-fila">
+          <label class="texto"><span>Nombre</span><input type="text" id="eco-nombre" maxlength="120" placeholder="Valle de prueba"></label>
+          <label class="numero"><span>Semilla</span><input type="number" id="eco-semilla" min="0" value="42"></label>
+          <label class="numero"><span>Población</span><input type="number" id="eco-poblacion" min="2" max="30" value="16"></label>
+          <button class="boton suave" id="nuevo-eco"><svg><use href="#i-recargar"/></svg>Crear</button>
+        </div>
+      </details>
+    </article>
+
+    <article class="tarjeta banco ancho experimentos">
+      <header><h2><svg><use href="#i-lab"/></svg>Experimentos repetibles</h2><span class="nota">mismas semillas en cada condición · se ejecutan aparte, sin frenar el mundo</span></header>
+      <form id="form-exp" class="form-exp">
+        <div class="campo-fila">
+          <label class="texto"><span>Nombre</span><input name="nombre" required maxlength="120" placeholder="¿Sirve el aprendizaje con frío?"></label>
+          <label class="selector"><span>Plantilla</span>
+            <select name="plantilla">
+              <option value="aprendizaje">Con aprendizaje frente a sin aprendizaje</option>
+              <option value="temperatura">Templado frente a frío (−8 °C)</option>
+              <option value="sequia">Normal frente a sequía</option>
+              <option value="mutacion">Mutación 0,08 frente a 0,25 (con evolución)</option>
+              <option value="ruido">Ruido ×1 frente a ×2</option>
+            </select></label>
+          <label class="numero"><span>Réplicas</span><input name="replicas" type="number" min="1" max="12" value="3"></label>
+          <label class="numero"><span>Pasos</span><input name="ticks" type="number" min="500" max="20000" step="500" value="3000"></label>
+          <label class="numero"><span>Semilla</span><input name="semilla_base" type="number" min="0" value="100"></label>
+          <button class="boton" type="submit"><svg><use href="#i-play"/></svg>Lanzar</button>
+        </div>
+        <div class="progreso" id="exp-progreso" hidden><span></span><b></b></div>
+      </form>
+      <div class="exp-rejilla">
+        <ul class="lista-exp" id="lista-exp"></ul>
+        <div class="exp-detalle" id="exp-detalle"><div class="vacio"><svg><use href="#i-lab"/></svg><p>Elige un experimento para ver sus resultados. Marca dos para compararlos.</p></div></div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ══ Editor de especies ═══════════════════════════════════════════════════════════════ -->
+<section class="vista" id="v-especies" data-titulo="Especies" data-sub="Diseña una especie: cuerpo, sentidos y cerebro inicial">
+  <div class="especies-rejilla">
+    <form class="tarjeta editor" id="editor-especie" autocomplete="off">
+      <header><h2>Nueva especie</h2></header>
+      <div class="campo-fila">
+        <label class="texto"><span>Nombre</span><input name="nombre" required maxlength="40" placeholder="Nébulas"></label>
+        <label class="selector"><span>Alimentación</span><select name="dieta"><option>herbívora</option><option>omnívora</option><option>carnívora</option></select></label>
+      </div>
+      <label class="texto"><span>Descripción</span><input name="descripcion" maxlength="300" placeholder="Pequeñas, rápidas y con buen olfato"></label>
+      <fieldset class="grupo">
+        <legend>Apariencia</legend>
+        <div class="paleta" id="paleta" role="radiogroup" aria-label="Color"></div>
+        <div class="pildoras compactas" role="radiogroup" aria-label="Cuerpo" id="cuerpos">
+          <button type="button" data-cuerpo="gota" class="activa">Gota</button>
+          <button type="button" data-cuerpo="redondo">Redondo</button>
+          <button type="button" data-cuerpo="alargado">Alargado</button>
+        </div>
+        <div class="deslizadores-dos" id="forma-deslizadores"></div>
+      </fieldset>
+      <div id="genes-editor"></div>
+      <fieldset class="grupo">
+        <legend>Arquitectura y herencia</legend>
+        <label class="interruptor"><input type="checkbox" name="reflejos" checked><span></span>Reflejos innatos (comer, beber y descansar; girarse hacia los congéneres; aparearse al tocar a otra)</label>
+        <label class="deslizador"><span>Variabilidad genética inicial <output id="o-disp">0.12</output></span><input type="range" name="dispersion" min="0" max="0.4" step="0.01" value="0.12"></label>
+        <label class="numero"><span>Ejemplares al crearla</span><input type="number" name="poblar" min="0" max="10" value="3"></label>
+      </fieldset>
+      <div class="botones"><button class="boton" type="submit"><svg><use href="#i-mas"/></svg>Crear especie</button></div>
+    </form>
+    <div class="columna-preview">
+      <article class="tarjeta preview">
+        <div class="preview-escena" id="preview-especie"></div>
+        <div class="preview-datos" id="preview-datos"></div>
+      </article>
+      <article class="tarjeta">
+        <header><h2>Especies del ecosistema</h2></header>
+        <ul class="lista-especies" id="lista-especies"></ul>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ══ Genealogía ═══════════════════════════════════════════════════════════════════════ -->
+<section class="vista" id="v-genealogia" data-titulo="Genealogía" data-sub="Quién desciende de quién y qué heredó">
+  <div class="arbol-cabecera">
+    <div class="pildoras compactas" id="arbol-filtro" role="radiogroup" aria-label="Filtro"></div>
+    <label class="interruptor"><input type="checkbox" id="arbol-vivas"><span></span>Solo linajes vivos</label>
+    <span class="nota" id="arbol-nota"></span>
+  </div>
+  <div class="arbol-rejilla">
+    <article class="tarjeta arbol-tarjeta"><svg id="arbol" class="arbol"></svg></article>
+    <aside class="tarjeta arbol-ficha" id="arbol-ficha"><div class="vacio"><svg><use href="#i-arbol"/></svg><p>Toca un nodo. Con «Comparar» puedes poner hasta cuatro criaturas de generaciones distintas una al lado de otra.</p></div></aside>
+  </div>
+  <article class="tarjeta comparacion" id="comparacion" hidden>
+    <header><h2>Comparación</h2><button class="boton-icono" id="comparacion-limpiar" aria-label="Vaciar la comparación"><svg><use href="#i-cruz"/></svg></button></header>
+    <div class="comparacion-cuerpo"><div class="lienzo"><canvas id="g-comparar"></canvas></div><div id="tabla-comparar"></div></div>
+  </article>
+</section>
+
+</main>
+
+<!-- ── Inspector: cajón lateral con la ficha de la criatura elegida ───────────────────── -->
+<aside class="inspector" id="inspector" aria-label="Inspector de criaturas" hidden>
+  <header class="inspector-cabecera">
+    <div class="avatar" id="ins-avatar"></div>
+    <div><h2 id="ins-nombre">—</h2><p id="ins-sub"></p></div>
+    <button class="boton-icono" id="ins-cerrar" type="button" aria-label="Cerrar el inspector"><svg><use href="#i-cruz"/></svg></button>
+  </header>
+  <div class="inspector-cuerpo" id="ins-cuerpo"></div>
+  <footer class="inspector-pie">
+    <button class="boton suave" id="ins-seguir"><svg><use href="#i-seguir"/></svg>Seguir</button>
+    <button class="boton suave" id="ins-cerebro"><svg><use href="#i-cerebro"/></svg>Cerebro</button>
+    <button class="boton suave" id="ins-instantanea" title="Guarda todas sus neuronas y sinapsis en la base de datos"><svg><use href="#i-bd"/></svg>Instantánea</button>
+    <button class="boton suave peligro" id="ins-retirar"><svg><use href="#i-papelera"/></svg>Retirar</button>
+  </footer>
+</aside>
+
+<div class="avisos" id="avisos" role="status" aria-live="polite"></div>
+</body>
+</html>

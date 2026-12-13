@@ -1,0 +1,214 @@
+-- NeuroLife · esquema para SBD (lenguaje propio en español)
+-- Equivale a schema.sql (MySQL). Los campos JSON se guardan como texto.
+-- Lo aplica database/connection.py al arrancar si las tablas no existen.
+
+crear tabla usuarios {
+  id          entero clave
+  nombre      texto(60) obligatorio unico
+  clave_hash  texto obligatorio
+  creado      fechahora = ahora()
+}
+
+crear tabla ecosistemas {
+  id             entero clave
+  usuario_id     entero -> usuarios(id) al borrar anular
+  origen_id      entero -> ecosistemas(id) al borrar anular
+  origen_tick    entero
+  nombre         texto(120) obligatorio
+  semilla        entero obligatorio
+  configuracion  texto
+  tick_actual    entero = 0
+  activo         logico = verdadero
+  creado         fechahora = ahora()
+}
+
+crear tabla especies {
+  id             entero clave
+  usuario_id     entero -> usuarios(id) al borrar anular
+  ecosistema_id  entero -> ecosistemas(id) al borrar cascada
+  codigo         texto(40) obligatorio
+  nombre         texto(60) obligatorio
+  dieta          texto(20) obligatorio
+  color          texto(9)
+  forma          texto
+  genes_base     texto
+  mapa_base      texto
+  descripcion    texto
+  creado         fechahora = ahora()
+}
+
+crear tabla genomas {
+  id             entero clave
+  codigo         texto(24) obligatorio unico
+  generacion     entero = 0
+  madre_genoma   texto(24)
+  padre_genoma   texto(24)
+  mapa_innato    texto
+  mutaciones     texto
+  creado         fechahora = ahora()
+}
+
+crear tabla genes {
+  id         entero clave
+  genoma_id  entero obligatorio -> genomas(id) al borrar cascada
+  nombre     texto(40) obligatorio
+  valor      decimal obligatorio
+  unico (genoma_id, nombre)
+}
+
+crear tabla criaturas {
+  id                entero clave
+  codigo            texto(24) obligatorio
+  ecosistema_id     entero obligatorio -> ecosistemas(id) al borrar cascada
+  especie_id        entero -> especies(id) al borrar anular
+  genoma_id         entero -> genomas(id) al borrar anular
+  nombre            texto(40)
+  sexo              texto(10)
+  generacion        entero = 0
+  madre_codigo      texto(24)
+  padre_codigo      texto(24)
+  origen            texto(20)
+  nacimiento_tick   entero
+  muerte_tick       entero
+  edad              entero
+  causa_muerte      texto(40)
+  comidas           entero = 0
+  bebidas           entero = 0
+  crias             entero = 0
+  distancia         decimal = 0
+  recompensa_total  decimal = 0
+  unico (ecosistema_id, codigo)
+}
+
+crear tabla cerebros {
+  id                entero clave
+  criatura_id       entero obligatorio -> criaturas(id) al borrar cascada
+  tick              entero
+  motivo            texto(20)
+  num_neuronas      entero
+  num_sinapsis      entero
+  frecuencia_media  decimal
+  cambio_sinaptico  decimal
+  pesos_por_via     texto
+  creado            fechahora = ahora()
+}
+
+crear tabla neuronas {
+  id            entero clave
+  cerebro_id    entero obligatorio -> cerebros(id) al borrar cascada
+  indice        entero obligatorio
+  etiqueta      texto(60)
+  tipo          texto(20)
+  region        texto(20)
+  signo         entero
+  umbral        decimal
+  tau_membrana  decimal
+  potencial     decimal
+  frecuencia    decimal
+  disparos      entero
+  unico (cerebro_id, indice)
+}
+
+crear tabla sinapsis {
+  id                entero clave
+  cerebro_id        entero obligatorio -> cerebros(id) al borrar cascada
+  origen            entero obligatorio
+  destino           entero obligatorio
+  peso              decimal
+  peso_inicial      decimal
+  retraso           decimal
+  plasticidad       texto(20)
+  via               texto(40)
+  cambio_acumulado  decimal
+}
+
+crear tabla experiencias {
+  id           entero clave
+  criatura_id  entero obligatorio -> criaturas(id) al borrar cascada
+  tick         entero
+  tipo         texto(20)
+  texto        texto
+  recompensa   decimal
+}
+
+crear tabla generaciones {
+  id             entero clave
+  ecosistema_id  entero obligatorio -> ecosistemas(id) al borrar cascada
+  numero         entero obligatorio
+  nacidas        entero = 0
+  muertas        entero = 0
+  vida_media     decimal
+  genes_medios   texto
+  unico (ecosistema_id, numero)
+}
+
+crear tabla eventos {
+  id               entero clave
+  ecosistema_id    entero obligatorio -> ecosistemas(id) al borrar cascada
+  tick             entero
+  dia              entero
+  tipo             texto(20)
+  texto            texto
+  criatura_codigo  texto(24)
+  datos            texto
+}
+
+crear tabla experimentos {
+  id             entero clave
+  usuario_id     entero -> usuarios(id) al borrar anular
+  ecosistema_id  entero -> ecosistemas(id) al borrar anular
+  nombre         texto(120) obligatorio
+  descripcion    texto
+  tipo           texto(30)
+  configuracion  texto
+  semilla        entero
+  estado         texto(20) = "pendiente"
+  resultados     texto
+  creado         fechahora = ahora()
+  terminado      fechahora
+}
+
+crear tabla estadisticas {
+  id                  entero clave
+  ecosistema_id       entero obligatorio -> ecosistemas(id) al borrar cascada
+  tick                entero obligatorio
+  dia                 entero
+  poblacion           entero
+  nacimientos         entero
+  muertes             entero
+  generacion_max      entero
+  recursos            decimal
+  temperatura         decimal
+  actividad_neuronal  decimal
+  cambio_sinaptico    decimal
+  diversidad          decimal
+  datos               texto
+}
+
+crear tabla configuraciones {
+  id          entero clave
+  usuario_id  entero -> usuarios(id) al borrar cascada
+  clave       texto(60) obligatorio
+  valor       texto
+  unico (usuario_id, clave)
+}
+
+crear tabla estados_guardados {
+  id             entero clave
+  ecosistema_id  entero obligatorio -> ecosistemas(id) al borrar cascada
+  nombre         texto(120)
+  tick           entero
+  archivo        texto obligatorio
+  tamano         entero
+  sha256         texto(64)
+  resumen        texto
+  creado         fechahora = ahora()
+}
+
+indexar criaturas (ecosistema_id)
+indexar eventos (ecosistema_id)
+indexar estadisticas (ecosistema_id)
+indexar experiencias (criatura_id)
+indexar genes (genoma_id)
+indexar sinapsis (cerebro_id)
+indexar neuronas (cerebro_id)

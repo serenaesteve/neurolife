@@ -1,0 +1,36 @@
+[Unit]
+Description=NeuroLife: vida artificial con neuronas de impulsos
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=neurolife
+Group=neurolife
+WorkingDirectory=/srv/neurolife/app
+EnvironmentFile=/srv/neurolife/datos/neurolife.env
+Environment=PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+ExecStart=/srv/neurolife/venv/bin/python app.py
+# SIGTERM: guarda el estado del mundo antes de salir (al arrancar se reanuda desde ahí)
+KillSignal=SIGTERM
+TimeoutStopSec=60
+Restart=on-failure
+RestartSec=3
+# Comparte máquina con otros servicios: como mucho dos núcleos y medio y 1,5 GB
+CPUQuota=250%
+MemoryMax=1536M
+TasksMax=200
+# Endurecimiento: solo puede escribir en su carpeta de datos
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/neurolife/datos
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <!-- NeuroLife: una neurona que brota (soma, dendritas y un axón que acaba en dos hojas) -->
+  <defs>
+    <radialGradient id="s" cx="36%" cy="32%" r="72%"><stop offset="0" stop-color="#fff"/><stop offset=".38" stop-color="#ddd1ff"/><stop offset="1" stop-color="#8f74e0"/></radialGradient>
+    <linearGradient id="h" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d4f5e8"/><stop offset="1" stop-color="#3fb59a"/></linearGradient>
+  </defs>
+  <g fill="none" stroke="#a58ee8" stroke-width="3" stroke-linecap="round"><path d="M12.5 36.5 7 42M9.5 39.5 4.5 39M12 30.5 4.5 29M8 29.7 4 25.5M17 40.5 16 46M16.6 43.2 20 46.5"/><path d="M26 25c4-4 6-8.5 6-14"/></g>
+  <circle cx="18.5" cy="31" r="10" fill="url(#s)"/>
+  <ellipse cx="15.5" cy="27" rx="3.6" ry="2.2" fill="#fff" opacity=".85" transform="rotate(-30 15.5 27)"/>
+  <path d="M32 11C25.5 11.5 21.5 7.5 21.5 2.5 27.5 2.5 31.5 6 32 11Z" fill="url(#h)"/>
+  <path d="M32 11c5.5.4 10-3 11-8.5-6-.6-10.5 2.6-11 8.5Z" fill="url(#h)"/>
+  <circle cx="29.3" cy="20.4" r="2.1" fill="#f2d27a" stroke="#fff" stroke-width="1.2"/>
+</svg>
